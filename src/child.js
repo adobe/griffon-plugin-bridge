@@ -36,6 +36,10 @@ const receiveConnections = (...args) => {
   getPluginMethod('receiveConnections')(...args);
 };
 
+const receiveEventDelta = (...args) => {
+  getPluginMethod('receiveEventDelta')(...args);
+};
+
 const receiveEvents = (...args) => {
   getPluginMethod('receiveEvents')(...args);
 };
@@ -65,6 +69,7 @@ const connectionPromise = connectToParent({
     init,
     navigateTo,
     receiveConnections,
+    receiveEventDelta,
     receiveEvents,
     receivePlugins,
     receiveSelectedEvents,
@@ -98,7 +103,9 @@ const pluginBridge = {
       receiveValidation: NOOP,
       ...methods
     };
-    connectionPromise.then(parent => parent.pluginRegistered());
+    connectionPromise.then(parent => parent.pluginRegistered({
+      supportsEventDelta: typeof methods.receiveEventDelta === 'function'
+    }));
   },
   selectEvents: getParentMethod('selectEvents'),
   sendCommand:  getParentMethod('sendCommand'),

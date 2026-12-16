@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Iframe</title>
+    <script src="pluginBridge.min.js"></script>
+    <script>
+      pluginBridge.register({
+        init: function(info) {},
+        // Report the delta back to the spec so it can verify the payload
+        // delivered through receiveEventDelta arrived intact.
+        receiveEventDelta: function(delta) {
+          window.parent.postMessage({ type: 'receiveEventDelta', delta: delta }, '*');
+        },
+        receiveEvents: function() {},
+        receiveSelectedEvents: function() {},
+        receiveSession: function() {}
+      });
+    </script>
+  </head>
+  <body>
+    Iframe
+  </body>
+</html>

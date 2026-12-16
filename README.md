@@ -84,6 +84,9 @@ window.pluginBridge.register({
   navigateTo: (path) => {
     // do something based on the current path
   },
+  receiveEventDelta: (delta) => {
+    // optional - incremental event updates, see receiveEventDelta below
+  },
   receiveEvents: (events) => {
     // array of session events
   },
@@ -176,6 +179,22 @@ Currently, Project Griffon UI will send all events via this method on all regist
   * Upon initial load of the plugin
   * Any time a new event is received while the session with the client (Mobile SDK) is active
   * Any time an event is annotated by a plugin
+
+##### receiveEventDelta
+
+Optional. A plugin that can consume incremental event updates should register a `receiveEventDelta` method in addition to (or instead of relying on full batches of) `receiveEvents`. When registered, the Griffon UI exposes `receiveEventDelta` on the plugin API and delivers deltas with the following payload:
+
+```
+{
+  type: 'reset' | 'append', // 'reset' replaces the plugin's events, 'append' adds to them
+  events, // array of session events
+  cursor // opaque cursor identifying this batch for follow-up deltas
+}
+```
+
+A `type` of `'reset'` means the plugin should discard its current events and use `events` as the new full list. A `type` of `'append'` means the plugin should add `events` to the list it already has.
+
+Plugins that do not register `receiveEventDelta` are unaffected: the method is not exposed on their API and the Griffon UI falls back to delivering events via `receiveEvents`, exactly as before.
 
 ##### receivePlugins
 

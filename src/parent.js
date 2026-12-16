@@ -92,7 +92,7 @@ export const loadIframe = (options) => {
         navigateTo,
         deletePlugin,
         flushConnection,
-        pluginRegistered: () => {
+        pluginRegistered: (capabilities) => {
           connection.promise.then((child) => {
             child.init(pluginInitOptions).then(() => {
               clearTimeout(renderTimeoutId);
@@ -103,6 +103,11 @@ export const loadIframe = (options) => {
                 init: child.init,
                 navigateTo: child.navigateTo,
                 receiveConnections: child.receiveConnections,
+                // Only opted-in plugins get receiveEventDelta; plugins that did not
+                // register it fall back to receiveEvents.
+                receiveEventDelta: capabilities && capabilities.supportsEventDelta
+                  ? child.receiveEventDelta
+                  : undefined,
                 receiveEvents: child.receiveEvents,
                 receivePlugins: child.receivePlugins,
                 receiveSelectedEvents: child.receiveSelectedEvents,

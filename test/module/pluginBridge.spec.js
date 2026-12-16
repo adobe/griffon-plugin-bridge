@@ -14,19 +14,19 @@ import { loadIframe, ERROR_CODES } from '../../src/parent';
 
 const NOOP = () => {};
 
-// The griffonAPIs fixture reports back how its trackEvent call settled, so a
-// spec can assert that the child's promise actually resolved rather than the
-// call failing silently. Only messages from the given iframe count, so a
-// delayed outcome from another spec's fixture cannot satisfy this assertion.
-const waitForTrackEventOutcome = iframe => new Promise((resolve) => {
+// Waits for a message from the given iframe fixture so a spec can assert that
+// an RPC into the child actually delivered its payload rather than failing
+// silently. Only messages from the given iframe count, so a delayed outcome
+// from another spec's fixture cannot satisfy this assertion.
+const waitForFixtureMessage = (iframe, type) => new Promise((resolve) => {
   let timeoutId;
   const onMessage = (event) => {
     if (event.source === iframe.contentWindow
       && event.data
-      && event.data.type === 'trackEventOutcome') {
+      && event.data.type === type) {
       window.removeEventListener('message', onMessage);
       clearTimeout(timeoutId);
-      resolve(event.data.outcome);
+      resolve(event.data);
     }
   };
   // If the message never arrives (broken fixture or lost connection), drop
@@ -34,10 +34,13 @@ const waitForTrackEventOutcome = iframe => new Promise((resolve) => {
   // waiting for jasmine's spec timeout.
   timeoutId = setTimeout(() => {
     window.removeEventListener('message', onMessage);
-    resolve('no-outcome');
+    resolve('no-message');
   }, 4000);
   window.addEventListener('message', onMessage);
 });
+
+const waitForTrackEventOutcome = iframe => waitForFixtureMessage(iframe, 'trackEventOutcome')
+  .then(data => (data === 'no-message' ? data : data.outcome));
 
 describe('parent', () => {
   let bridge;
@@ -92,6 +95,39 @@ describe('parent', () => {
       ]).then(() => {
         done();
       });
+    });
+  });
+
+  it('provides receiveEventDelta when the plugin registers it', (done) => {
+    bridge = createAndLoadIframe('deltaEvents.html');
+
+    bridge.promise.then((child) => {
+      expect(child.receiveEventDelta).toEqual(jasmine.any(Function));
+
+      const delta = {
+        cursor: 'cursor-1',
+        events: [{ uuid: 'event-uuid-1' }],
+        type: 'append'
+      };
+
+      const received = waitForFixtureMessage(bridge.iframe, 'receiveEventDelta');
+
+      child.receiveEventDelta(delta).then(() => {
+        received.then((message) => {
+          expect(message.delta).toEqual(delta);
+          done();
+        });
+      });
+    });
+  });
+
+  it('does not provide receiveEventDelta when the plugin does not register it', (done) => {
+    bridge = createAndLoadIframe('registerPlugin.html');
+
+    bridge.promise.then((child) => {
+      expect(child.receiveEventDelta).toBeUndefined();
+      expect(child.receiveEvents).toEqual(jasmine.any(Function));
+      done();
     });
   });
 
